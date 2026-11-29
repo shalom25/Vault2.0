@@ -86,9 +86,10 @@ public class VaultMenuService implements Listener {
             String cid = se.getDefaultCurrencyId();
             double bankBal = b.getBankBalance(player.getUniqueId());
             double irate = plugin.getConfig().getDouble("bank.interest.percent_per_period", 0.5);
+            double eligible = b.getInterestEligibleBalance(player.getUniqueId());
             Map<String, String> c = new LinkedHashMap<>();
             c.put("bank", se.format(cid, bankBal));
-            c.put("interest_next", se.format(cid, Math.max(0, bankBal) * irate / 100.0));
+            c.put("interest_next", se.format(cid, Math.max(0, eligible) * irate / 100.0));
             // Build item with placeholders in lore
             String bankName = messages.getOptional("bank.menu.item_name");
             if (bankName == null || bankName.isEmpty()) bankName = "&6🏦 Banco";
@@ -230,7 +231,7 @@ public class VaultMenuService implements Listener {
                 String cid = se.getDefaultCurrencyId();
                 c.put("bank", se.format(cid, bs.getBankBalance(player.getUniqueId())));
                 double irate = plugin.getConfig().getDouble("bank.interest.percent_per_period", 0.5);
-                c.put("interest_next", se.format(cid, Math.max(0, bs.getBankBalance(player.getUniqueId())) * irate / 100.0));
+                c.put("interest_next", se.format(cid, Math.max(0, bs.getInterestEligibleBalance(player.getUniqueId())) * irate / 100.0));
                 bankMatch = name.equals(replaceAndColor(rawBankName, c));
             }
             if (!bankMatch && (name.equals(ColorUtil.colorize(fallbackBankName)))) bankMatch = true;

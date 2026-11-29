@@ -920,17 +920,27 @@ public class LoanService implements Listener {
         if (minHours > 0) {
             delay = Math.max(delay, minHours * 3600000L);
         }
+
+        // Flat interest fee on borrowed amount. Player receives `amount`; owes `amount + fee`.
+        double interestPct = Math.max(0.0, plugin.getConfig().getDouble("loans.interest_percent", 10.0));
+        if (!Double.isFinite(interestPct)) interestPct = 0.0;
+        double interestFee = Double.isFinite(amount) ? Math.max(0.0, amount * interestPct / 100.0) : 0.0;
+        double owed = amount + interestFee;
+        int n = Math.max(1, installments);
+        // Keep installment count; scale payment so total repayments cover principal + interest.
+        double effectiveInstallment = Math.max(0.01, owed / (double) n);
+
         EconomyResponse r = economy.depositPlayer(player, amount);
         if (r == null || !r.transactionSuccess()) {
             player.sendMessage(messages.chat("loan.error.deposit_failed"));
             return;
         }
         Loan loan = new Loan(player.getUniqueId());
-        loan.setPrincipal(amount);
-        loan.setRemaining(amount);
-        loan.setInstallmentAmount(Math.max(0.01, installmentAmount));
+        loan.setPrincipal(owed);
+        loan.setRemaining(owed);
+        loan.setInstallmentAmount(effectiveInstallment);
         loan.setIntervalMs(Math.max(60000L, intervalMs));
-        loan.setInstallmentsLeft(Math.max(1, installments));
+        loan.setInstallmentsLeft(n);
         loan.setNextChargeAtMs(System.currentTimeMillis() + Math.max(60000L, delay));
         loan.setStatus(LoanStatus.ACTIVE);
         loan.setMissedPayments(0);
@@ -941,10 +951,19 @@ public class LoanService implements Listener {
 
         Map<String, String> m = new java.util.HashMap<>();
         m.put("amount", economy.format(amount));
+        m.put("owed", economy.format(owed));
+        m.put("interest", economy.format(interestFee));
+        m.put("interest_pct", String.format(java.util.Locale.ROOT, "%.2f", interestPct));
         m.put("installments", String.valueOf(loan.getInstallmentsLeft()));
         m.put("installment_amount", economy.format(loan.getInstallmentAmount()));
         m.put("interval_hours", String.valueOf(Math.max(1, loan.getIntervalMs() / 3600000L)));
         player.sendMessage(messages.formatChat("loan.created", m));
+        if (interestFee > 1.0E-9) {
+            String interestMsg = messages.formatChat("loan.created_interest", m);
+            if (interestMsg != null && !interestMsg.isEmpty() && !interestMsg.equals("loan.created_interest")) {
+                player.sendMessage(interestMsg);
+            }
+        }
     }
 
     private long configIntervalMs() {

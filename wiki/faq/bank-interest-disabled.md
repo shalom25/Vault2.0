@@ -13,7 +13,7 @@ You expected interest to be applied to the bank every hour and it doesn't happen
 bank:
   interest:
     enabled: true     # ← this is the general switch
-    every_minutes: 60
+    every_minutes: 1440
     percent_per_period: 0.5
 ```
 

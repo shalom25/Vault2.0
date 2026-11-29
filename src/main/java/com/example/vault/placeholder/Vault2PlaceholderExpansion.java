@@ -146,10 +146,10 @@ public class Vault2PlaceholderExpansion extends PlaceholderExpansion {
             SimpleEconomy se = getSimpleEconomy();
             if (se == null) return formatMoney(0.0, style);
             if (!bank.isInterestEnabled()) return formatMoney(0.0, style);
-            double bankBal = sanitize(bank.getBankBalance(player.getUniqueId()));
+            double eligible = sanitize(bank.getInterestEligibleBalance(player.getUniqueId()));
             double pct = plugin.getConfig().getDouble("bank.interest.percent_per_period", 0.5);
-            if (pct <= 0 || bankBal <= 0) return formatMoney(0.0, style);
-            return formatMoney(bankBal * pct / 100.0, style);
+            if (pct <= 0 || eligible <= 0) return formatMoney(0.0, style);
+            return formatMoney(eligible * pct / 100.0, style);
         }
 
         String taxPrefix = "tax";

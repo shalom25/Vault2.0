@@ -54,6 +54,7 @@ public class VaultPlugin extends JavaPlugin implements Listener {
     private OfflinePayQueueService offlinePay;
     private PhysicalNoteService noteService;
     private BankService bankService;
+    private com.example.vault.rpc.RpcQueueProcessor rpcProcessor;
     private HistoryMenuService historyMenu;
     private DiscordWebhookNotifier discord;
     private org.bukkit.scheduler.BukkitTask autosaveTask;
@@ -113,6 +114,10 @@ public class VaultPlugin extends JavaPlugin implements Listener {
                 provider.bulkSetWorldBalances(defId, worldLoaded);
                 provider.setDatabase(db);
                 getLogger().info("Loaded " + loaded.size() + " global balances and " + worldLoaded.size() + " world balance groups from MySQL.");
+                if (getConfig().getBoolean("rpc.enabled", true)) {
+                    rpcProcessor = new com.example.vault.rpc.RpcQueueProcessor(this, db, provider);
+                    rpcProcessor.start();
+                }
             } catch (java.sql.SQLException ex) {
                 getLogger().severe("Failed to initialize MySQL storage: " + ex.getMessage());
                 // Fallback a archivo si falla
@@ -406,6 +411,10 @@ public class VaultPlugin extends JavaPlugin implements Listener {
     @Override
     public void onDisable() {
         com.example.vault.util.LogoPrinter.printDisable(this);
+        if (rpcProcessor != null) {
+            try { rpcProcessor.stop(); } catch (Throwable ignored) {}
+            rpcProcessor = null;
+        }
         // Unregister our Economy service
         getServer().getServicesManager().unregister(Economy.class, economy);
         if (loanService != null) {

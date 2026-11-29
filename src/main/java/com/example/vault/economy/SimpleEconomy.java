@@ -856,6 +856,16 @@ public class SimpleEconomy implements Economy {
         saveToFileSnapshot(snapshotAllCurrenciesBalances(), snapshotAllCurrenciesWorldBalances());
     }
 
+    /** Force any pending MySQL balance writes out immediately (used by cross-server RPC). */
+    public void flushDatabaseNow() {
+        if (database == null) return;
+        try {
+            flushPendingDatabaseWrites();
+        } catch (java.sql.SQLException ex) {
+            plugin.getLogger().warning("Failed to flush MySQL balances for RPC: " + ex.getMessage());
+        }
+    }
+
     public void saveAllNow() throws IOException {
         if (database != null) {
             shuttingDown.set(true);

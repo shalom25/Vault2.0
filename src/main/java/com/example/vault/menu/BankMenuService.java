@@ -60,13 +60,14 @@ public final class BankMenuService implements Listener {
         boolean interestOn = bank.isInterestEnabled();
         double irateRaw = plugin.getConfig().getDouble("bank.interest.percent_per_period", 0.5);
         double irate = interestOn ? irateRaw : 0.0;
-        long imin = Math.max(1L, plugin.getConfig().getLong("bank.interest.every_minutes", 60L));
+        long imin = bank.interestEveryMinutes();
         boolean taxOn = bank.isTaxEnabled();
         double trateRaw = plugin.getConfig().getDouble("bank.tax.percent_per_period", 0.0);
         double trate = taxOn ? trateRaw : 0.0;
-        long tmin = Math.max(1L, plugin.getConfig().getLong("bank.tax.every_minutes", 180L));
+        long tmin = bank.taxEveryMinutes();
         double tthresh = plugin.getConfig().getDouble("bank.tax.threshold", 1000000.0);
-        double interestNext = interestOn ? Math.max(0, bankBal) * irate / 100.0 : 0.0;
+        double eligible = bank.getInterestEligibleBalance(player.getUniqueId());
+        double interestNext = interestOn ? Math.max(0, eligible) * irate / 100.0 : 0.0;
         double taxNext = taxOn ? Math.max(0, Math.max(0, bankBal - tthresh) * trate / 100.0) : 0.0;
         String taxDesc;
         if (!taxOn || trate <= 0) {
