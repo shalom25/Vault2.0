@@ -465,17 +465,18 @@ public class VaultCommand implements CommandExecutor {
                 boolean interestOn = bankService.isInterestEnabled();
                 double irateRaw = plugin.getConfig().getDouble("bank.interest.percent_per_period", 0.5);
                 double irate = interestOn ? irateRaw : 0.0;
-                long imin = Math.max(1L, plugin.getConfig().getLong("bank.interest.every_minutes", 60L));
+                long imin = bankService.interestEveryMinutes();
                 boolean taxOn = bankService.isTaxEnabled();
                 double trateRaw = plugin.getConfig().getDouble("bank.tax.percent_per_period", 0.0);
                 double trate = taxOn ? trateRaw : 0.0;
-                long tmin = Math.max(1L, plugin.getConfig().getLong("bank.tax.every_minutes", 180L));
+                long tmin = bankService.taxEveryMinutes();
                 double tthresh = plugin.getConfig().getDouble("bank.tax.threshold", 1000000.0);
                 Map<String, String> ctx = new LinkedHashMap<>();
                 ctx.put("wallet", se.format(cid, wallet));
                 ctx.put("bank", se.format(cid, bank));
                 ctx.put("total", se.format(cid, total));
-                double interestNext = interestOn ? bank * irate / 100.0 : 0.0;
+                double eligible = bankService.getInterestEligibleBalance(p.getUniqueId());
+                double interestNext = interestOn ? eligible * irate / 100.0 : 0.0;
                 double taxNext = taxOn ? Math.max(0, Math.max(0, bank - tthresh) * trate / 100.0) : 0.0;
                 String interestNextFmt;
                 if (!interestOn || irate <= 0) {

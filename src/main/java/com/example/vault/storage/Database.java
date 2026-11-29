@@ -4,8 +4,17 @@ import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import org.bukkit.plugin.Plugin;
 
-import java.sql.*;
-import java.util.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Types;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 public class Database {
     private final HikariDataSource dataSource;
@@ -104,7 +113,112 @@ public class Database {
                     }
                 } catch (SQLException ignore) {}
             }
+            // Cross-server write queue: lobby (slave) enqueues; earth (primary) executes.
+            try (Statement st = c.createStatement()) {
+                st.execute("CREATE TABLE IF NOT EXISTS vault_rpc_queue (" +
+                        "id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY," +
+                        "request_id VARCHAR(64) NOT NULL UNIQUE," +
+                        "op VARCHAR(32) NOT NULL," +
+                        "player_uuid CHAR(36) NOT NULL," +
+                        "world_name VARCHAR(64) NULL," +
+                        "amount DECIMAL(19,4) NOT NULL DEFAULT 0," +
+                        "status VARCHAR(16) NOT NULL DEFAULT 'PENDING'," +
+                        "source_server VARCHAR(64) NULL," +
+                        "error_message VARCHAR(255) NULL," +
+                        "result_balance DECIMAL(19,4) NULL," +
+                        "created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP," +
+                        "updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP," +
+                        "INDEX idx_vrpc_status_id (status, id)" +
+                        ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            }
+            try (Statement st = c.createStatement()) {
+                st.execute("CREATE TABLE IF NOT EXISTS vault_rpc_heartbeat (" +
+                        "server_role VARCHAR(32) NOT NULL PRIMARY KEY," +
+                        "server_name VARCHAR(64) NULL," +
+                        "updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP" +
+                        ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            }
         }
+    }
+
+    public List<Long> listPendingRpcIds(int limit) throws SQLException {
+        List<Long> ids = new ArrayList<>();
+        try (Connection c = dataSource.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "SELECT id FROM vault_rpc_queue WHERE status = 'PENDING' ORDER BY id ASC LIMIT ?")) {
+            ps.setInt(1, Math.max(1, limit));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) ids.add(rs.getLong(1));
+            }
+        }
+        return ids;
+    }
+
+    public boolean claimRpc(long id) throws SQLException {
+        try (Connection c = dataSource.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "UPDATE vault_rpc_queue SET status = 'PROCESSING', updated_at = CURRENT_TIMESTAMP " +
+                             "WHERE id = ? AND status = 'PENDING'")) {
+            ps.setLong(1, id);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    public RpcRequest loadRpc(long id) throws SQLException {
+        try (Connection c = dataSource.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "SELECT id, request_id, op, player_uuid, world_name, amount, status, source_server " +
+                             "FROM vault_rpc_queue WHERE id = ?")) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return null;
+                RpcRequest r = new RpcRequest();
+                r.id = rs.getLong("id");
+                r.requestId = rs.getString("request_id");
+                r.op = rs.getString("op");
+                r.playerUuid = UUID.fromString(rs.getString("player_uuid"));
+                r.worldName = rs.getString("world_name");
+                r.amount = rs.getBigDecimal("amount").doubleValue();
+                r.status = rs.getString("status");
+                r.sourceServer = rs.getString("source_server");
+                return r;
+            }
+        }
+    }
+
+    public void completeRpc(long id, boolean success, Double resultBalance, String errorMessage) throws SQLException {
+        try (Connection c = dataSource.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "UPDATE vault_rpc_queue SET status = ?, result_balance = ?, error_message = ?, " +
+                             "updated_at = CURRENT_TIMESTAMP WHERE id = ?")) {
+            ps.setString(1, success ? "DONE" : "FAILED");
+            if (resultBalance == null) ps.setNull(2, Types.DECIMAL);
+            else ps.setBigDecimal(2, java.math.BigDecimal.valueOf(resultBalance));
+            ps.setString(3, errorMessage);
+            ps.setLong(4, id);
+            ps.executeUpdate();
+        }
+    }
+
+    public void upsertPrimaryHeartbeat(String serverName) throws SQLException {
+        try (Connection c = dataSource.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "INSERT INTO vault_rpc_heartbeat (server_role, server_name, updated_at) VALUES ('PRIMARY', ?, CURRENT_TIMESTAMP) " +
+                             "ON DUPLICATE KEY UPDATE server_name = VALUES(server_name), updated_at = CURRENT_TIMESTAMP")) {
+            ps.setString(1, serverName);
+            ps.executeUpdate();
+        }
+    }
+
+    public static final class RpcRequest {
+        public long id;
+        public String requestId;
+        public String op;
+        public UUID playerUuid;
+        public String worldName;
+        public double amount;
+        public String status;
+        public String sourceServer;
     }
 
     public Map<UUID, Double> loadAllBalances() throws SQLException {

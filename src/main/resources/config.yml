@@ -58,6 +58,21 @@ storage:
     #   max_lifetime_ms: 1800000
 
 # ------------------------------
+# Cross-server RPC (primary / earth)
+# ------------------------------
+# Lobby runs Vault2Slave and enqueues deposit/withdraw into MySQL table vault_rpc_queue.
+# This primary plugin claims and executes those rows, then marks them DONE/FAILED.
+# Requires storage.use_mysql: true on both servers (same database).
+rpc:
+  enabled: true
+  # Name written into the heartbeat / queue for debugging.
+  server_name: earth
+  # How often to poll for PENDING writes (ticks; 10 = 0.5s).
+  poll_ticks: 10
+  # Max PENDING rows claimed per poll.
+  batch_size: 20
+
+# ------------------------------
 # Multi-currency (v2.1+)
 # ------------------------------
 # Define multiple currencies here. The first one (default) is what the Vault API legacy
@@ -99,23 +114,35 @@ top:
 # ------------------------------
 # A second, independent bank_balance per player. Players can deposit/withdraw to earn interest.
 bank:
+  # How often the bank scheduler wakes to check wall-clock periods (ticks). 600 = 30s.
+  scheduler_poll_ticks: 600
   interest:
     # Master switch for interest. false = interest is never applied regardless of %.
     enabled: true
-    # Apply interest every N minutes to all bank_balance > 0.
-    every_minutes: 60
-    # Percentage per period. 0.5 = +0.5% per hour on the whole bank balance.
+    # Apply interest every N real minutes (wall-clock, not tick-estimate).
+    # Default 1440 = once per day. Values compound each period.
+    # (0.5% every 60m ≈ 12.7%/day — avoid hourly unless you intend that.)
+    every_minutes: 1440
+    # Percentage per period on the interest-eligible bank balance.
+    # Eligible = max(0, bank_balance - unpaid_loan_remaining) so loans can't earn bank interest.
+    # With daily period: 0.5 = +0.5% per day.
     percent_per_period: 0.5
+    # After downtime, apply at most this many missed periods then resume.
+    # 1 = payout always matches the GUI "next interest" preview (recommended).
+    # >1 compounds missed periods and can pay more than the GUI showed.
+    max_catch_up_periods: 1
   tax:
     # Master switch for tax. false = tax is never applied regardless of threshold/%.
     enabled: false
-    # Apply the tax every N minutes.
+    # Apply the tax every N real minutes (wall-clock).
     every_minutes: 180
     # Tax only applies to the PART of the balance strictly ABOVE threshold.
     # Example: threshold = 1,000,000 ; balance = 1,500,000 → tax on 500,000 only.
     threshold: 1000000
     # Percentage per period (on the exceed-over-threshold slice). 0.1 = 0.1% per tax cycle.
     percent_per_period: 0.1
+    # 1 = one tax period max after downtime (matches preview behaviour).
+    max_catch_up_periods: 1
 
 # ------------------------------
 # Discord webhook notifications (v2.1+)
@@ -173,6 +200,11 @@ pay_limits:
 loans:
   # Enables or disables the entire loan system.
   enabled: true
+  # Flat interest fee added when a loan is created (percent of borrowed amount).
+  # Player receives the borrowed amount; owes borrowed * (1 + interest_percent/100).
+  # Example: borrow 10000 with 10 → receive 10000, repay 11000.
+  # Also: unpaid loan remaining is excluded from bank interest (see bank.interest).
+  interest_percent: 10
   # Maximum number of active loans a player can have at the same time.
   max_active_per_player: 1
   # Minimum amount a player can request as a loan.

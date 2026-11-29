@@ -71,8 +71,8 @@
       <properties>
         <maven.compiler.release>17</maven.compiler.release>
         <build.dir>${project.basedir}/target-java17</build.dir>
-        <spigot.api.version>1.8.8-R0.1-SNAPSHOT</spigot.api.version>
         <jar.finalName>vault-2.1.2-java17</jar.finalName>
+        <spigot.api.version>1.8.8-R0.1-SNAPSHOT</spigot.api.version>
       </properties>
     </profile>
     <profile>
@@ -80,8 +80,8 @@
       <properties>
         <maven.compiler.release>21</maven.compiler.release>
         <build.dir>${project.basedir}/target-java21</build.dir>
-        <spigot.api.version>1.21.4-R0.1-SNAPSHOT</spigot.api.version>
         <jar.finalName>vault-2.1.2-java21</jar.finalName>
+        <spigot.api.version>1.21.4-R0.1-SNAPSHOT</spigot.api.version>
       </properties>
     </profile>
     <profile>
@@ -142,7 +142,7 @@
     <dependency>
       <groupId>org.spigotmc</groupId>
       <artifactId>spigot-api</artifactId>
-      <version>1.21.4-R0.1-SNAPSHOT</version>
+      <version>1.8.8-R0.1-SNAPSHOT</version>
       <scope>provided</scope>
     </dependency>
     <dependency>
@@ -172,8 +172,8 @@
   </dependencies>
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
-    <spigot.api.version>1.8.8-R0.1-SNAPSHOT</spigot.api.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <jar.finalName>vault-2.1.2</jar.finalName>
+    <spigot.api.version>1.8.8-R0.1-SNAPSHOT</spigot.api.version>
   </properties>
 </project>

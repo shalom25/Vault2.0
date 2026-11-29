@@ -155,7 +155,7 @@ Players have two balances: `wallet` (the usual one) + `bank_balance` (deposited 
 | Key | Type | Default | Explanation |
 | :--- | :--- | :--- | :--- |
 | `bank.interest.enabled` | boolean | `true` | Master switch — `false` = interest is never applied, even if `percent_per_period > 0`. |
-| `bank.interest.every_minutes` | long | `60` | How often (in minutes) interest is applied to ALL players with `bank_balance > 0`. |
+| `bank.interest.every_minutes` | long | `1440` | How often (in real minutes) interest is applied. Default = once per day. |
 | `bank.interest.percent_per_period` | double | `0.5` | Percentage added to bank_balance each period. **0.5 = +0.5% / hour**. Formula: `new = current + (current * percent / 100.0)`. |
 
 ### `bank.tax`
