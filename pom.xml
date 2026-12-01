@@ -14,6 +14,8 @@
     <maven.compiler.release>17</maven.compiler.release>
     <spigot.api.version>1.8.8-R0.1-SNAPSHOT</spigot.api.version>
     <jar.finalName>vault-2.1.2</jar.finalName>
+    <!-- Default output dir. Profiles legacy/modern override this. -->
+    <build.dir>${project.basedir}/target</build.dir>
   </properties>
 
   <repositories>
@@ -185,6 +187,9 @@
     </profile>
     <profile>
       <id>modern</id>
+      <activation>
+        <activeByDefault>true</activeByDefault>
+      </activation>
       <properties>
         <maven.compiler.release>21</maven.compiler.release>
         <spigot.api.version>1.21.4-R0.1-SNAPSHOT</spigot.api.version>
