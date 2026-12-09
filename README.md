@@ -1,108 +1,110 @@
 <p align="center">
-  <a href="https://globeworks.uk">
-    <img src="https://globeworks.uk/images/globeworks.png" alt="Globeworks" width="280">
+  <a href="https://bstats.org/plugin/bukkit/vault2/28342">
+    <img src="https://img.shields.io/bstats/servers/28342?label=Servers&logo=bstats&color=blue" alt="bStats Servers" />
+  </a>
+  <img src="https://img.shields.io/github/v/release/shalom25/Vault2.0?display_name=tag" alt="Release" />
+  <a href="https://github.com/shalom25/Vault2.0/releases">
+    <img src="https://img.shields.io/github/downloads/shalom25/Vault2.0/total?label=GitHub&logo=github&color=gray" alt="GitHub Downloads" />
+  </a>
+  <a href="https://www.spigotmc.org/resources/129605/">
+    <img src="https://img.shields.io/spiget/downloads/129605?label=SpigotMC&logo=spigotmc&color=orange" alt="SpigotMC Downloads" />
+  </a>
+  <a href="https://modrinth.com/plugin/vault-2.0-economy-plugins">
+    <img src="https://img.shields.io/modrinth/dt/vault-2-0-economy-plugins?label=Modrinth&logo=modrinth&color=green" alt="Modrinth Downloads" />
+  </a>
+  <a href="https://github.com/shalom25/Vault2.0/wiki">
+    <img src="https://img.shields.io/badge/Wiki-2563EB?logo=book&logoColor=white" alt="Wiki" />
   </a>
 </p>
 
-# GlobeworksVault2.0
-
-Vault economy plugin maintained by [Globeworks](https://globeworks.uk) for Paper/Spigot networks.
-
-This is a **fork and continued build** of [shalom25/Vault2.0](https://github.com/shalom25/Vault2.0). Upstream provided the core economy, bank, loans, placeholders, and menus. GlobeworksVault2.0 keeps that foundation and adds production hardening plus first-class **multi-server** support.
-
-**Upstream / original project:** [https://github.com/shalom25/Vault2.0](https://github.com/shalom25/Vault2.0)
-
----
-
-## What’s different in this build
-
-Relative to the original Vault2.0 fork, this repo focuses on:
-
-- **Multi-server economy** — MySQL RPC queue + heartbeat so one primary (earth) owns writes while other servers can share balances via the companion plugin
-- **Bank interest fixes** — wall-clock periods, catch-up capped so payouts match the GUI preview, unpaid loan balances excluded from earning interest
-- **Loan hardening** — configurable loan interest fee, stronger default / clawback behaviour, admin permission fixes (e.g. reset balances)
-- **Build defaults** — `mvn package` builds the modern (Java 21 / Paper 1.21.x) profile by default; use `-Plegacy` for Java 17 / 1.8.8 API
-- Ongoing bugfixes and ops-oriented config (Hikari timeouts, clearer messaging, etc.)
-
-For secondary / lobby servers, use the companion plugin — do **not** install this primary jar on every server.
-
-**Companion (multi-server):** [GlobeworksVault2.0_Slave](https://github.com/dpembo/GlobeworksVault2.0_Slave)  
-(`Vault2Slave` — reads MySQL balances, forwards deposit/withdraw to this primary via `vault_rpc_queue`)
-
-| Role | Plugin | Behaviour |
-|------|--------|-----------|
-| **Primary** | **This plugin** | Full economy; owns writes; processes RPC queue |
-| **Secondary** | [Vault2Slave](https://github.com/dpembo/GlobeworksVault2.0_Slave) | Shared MySQL reads; RPC writes to primary |
-
-Requirements for multi-server: shared MySQL, `storage.use_mysql: true`, and `rpc.enabled: true` on the primary (defaults on).
+<p align="center">
+  <img src="https://i.imgur.com/HxgguHP.png" alt="Vault 2.0 Banner" />
+</p>
 
 ---
 
 ## What is Vault2.0?
 
-An economy plugin that registers a Bukkit **Economy** service compatible with the Vault API, so shops, ranks, and other plugins can use money without depending on the original `Vault.jar`. Includes menus, pay/charge flows, loans, bank + interest/tax, and safe config/message reloads.
+**Vault2.0** is an economy plugin that registers a Bukkit Economy service compatible with the Vault API, allowing other plugins (shops, ranks, etc.) to use money without depending on the original Vault.jar. It includes menus, pay/charge flows, loans, and safe configuration and message reloads.
 
 ---
 
 ## ❗ IMPORTANT
 
-> **Do NOT run this plugin alongside the original Vault.jar (same plugin name). Remove Vault.jar before starting.**  
-> **Do NOT install this primary jar and Vault2Slave on the same server.**
+> **Do NOT run this plugin alongside the original Vault.jar (same plugin name). Remove Vault.jar before starting.**
 
 ---
 
 ## ✨ Features
 
-- Internal economy with persistence (file storage; optional MySQL)
-- `/pay` with GUI and per-player submenu (pay, charge, view balance, loans)
-- Loans with GUI wizard (amounts via chat)
-- Defaulted effects configurable when a loan defaults
-- `/vault` main menu (Pay / Loan / Settings / Reload / Update)
-- Safe reload: `/vault reload` updates config + messages without wiping your values
-- Multi-language messages
-- Transaction history GUI
-- Physical money notes
-- Offline pay queue
+- Internal economy with persistence (file storage; optional MySQL).
+- `/pay` with GUI and per-player submenu (pay, charge, view balance, loans).
+- Loans with GUI wizard (amounts via chat only).
+- Defaulted effects configurable (slowness/fatigue, etc.) when a loan defaults.
+- `/vault` main menu (Pay / Loan / Settings / Reload / Update).
+- Safe reload: `/vault reload` updates `config.yml` and `messages_*.yml` without overwriting your values.
+- Multi-language: en, es, fr, de, nl, pt, ru, zh_TW, hi.
+- GUI History
+- Physical Money
+- Offline Pay Queue
 - Multi-currency support
-- Bank + interest + tax
-- Clan / team vault accounts
-- Discord webhook hooks
-- Cross-server RPC for [Vault2Slave](https://github.com/dpembo/GlobeworksVault2.0_Slave)
+- Bank + Interest + Tax
+- Clan Accounts / Team Vault (SMP and Factions servers)
+- Discord webhook — transactions.log anti-duplicate
 
 ---
 
 ## 🚀 Installation
 
-1. Build or download the jar and place it in `plugins/`.
-2. Start once to generate `config.yml` and message files.
-3. For networks: enable MySQL on the primary, then install [Vault2Slave](https://github.com/dpembo/GlobeworksVault2.0_Slave) on lobby/secondary servers pointed at the **same** database.
-
-### Build
-
-```bash
-mvn -DskipTests package
-# default = modern (Java 21) → target-java21/vault-2.1.2-java21.jar
-
-mvn -Plegacy -DskipTests package
-# Java 17 / older API → target-java17/vault-2.1.2-java17.jar
-```
+1. Copy the `.jar` file to the plugins folder on your server. Start the server to generate the configuration.
+2. MySQL compatibility: compatibility with MySQL, allowing users to integrate and manage databases more efficiently.
 
 ---
 
 ## 🎮 Interactive Menu
 
-1. **Pay** — send money to a player  
-2. **Balance** — show the player's money  
-3. **Charge** — interactive charge request  
-4. **Bank** — deposit/withdraw, view interest and tax  
+### Submenu:
+1. **Pay** — send money to a player
+2. **Balance** — shows the player's money
+3. **Charge** — sends an interactive message to the player with the designated amount (clicking on the message automatically sends the money without using commands).
+4. **Bank** — opens the bank menu (deposit/withdraw funds, view interest and tax).
 
 ---
 
 ## 💸 Loan System
 
-Players can request loans, manage payments, and view status via `/loan` or the vault menu. Installments can be collected automatically; missed payments can default with configurable effects and clawback.
+The loan system helps manage the game's finances. Players can apply for loans, manage payments, and view their financial status.
 
-This Globeworks build adds a configurable **loan interest fee** (`loans.interest_percent`) and excludes unpaid loan remaining from **bank interest**, so borrow → bank deposit is not a free money loop.
+### Request a Loan
+To request a loan, open the menu with `/loan` or `/prestamo` and select **Request**. Specify the amount and, if there are installments, also the amount of each one.
+
+### Money Delivery
+Upon confirmation, the money is instantly deposited, and the loan is recorded as "active."
+
+### Automatic Collection
+The system attempts to collect installments automatically. If there's enough balance, it deducts from the balance.
+
+### View Status
+In the menu, the **Status** option shows the outstanding balance and the next payment date.
+
+### Pay Manually
+You can use the **Pay** option to pay part or all of the loan at any time.
+
+### Debt
+If there's not enough balance to collect, the loan goes into debt. This can cause negative effects until the debt is settled.
+
+This system simplifies financial management in the game, offering control and dynamism.
+
+---
+
+<details>
+<summary>GILF</summary>
+
+<p align="center">
+  <img src="https://i.imgur.com/4eqasJB.gif" alt="GILF" />
+</p>
+
+</details>
 
 ---
 
@@ -125,7 +127,7 @@ This Globeworks build adds a configurable **loan interest fee** (`loans.interest
 /vault [main menu]              -> Open the main vault menu
 /vault reload                   -> Reload config + messages and add missing sections
 /vault update                   -> Check for updates
-/vault resetbalances confirm    -> Wipe ALL balances (confirm required; admin)
+/vault resetbalances confirm    -> Wipe ALL balances (confirm required)
 /vault loan request|pay|status  -> Loan management
 /vault top [page]               -> Top richest players
 /vault withdraw <amount>        -> Withdraw physical banknotes (HMAC signed)
@@ -206,16 +208,20 @@ vault.offlinepay.refund   -> /vault offlinepay refund <id>
 | Placeholder | Description |
 |---|---|
 | `%vault_balance%` | Current player's raw balance. |
-| `%vault_balance_formatted%` | Formatted balance. |
-| `%vault_eco_balance%` / `_fixed%` / `_commas%` / `_short%` / `_formatted%` | Economy balance variants. |
-| `%vault_currency_symbol%` | Currency symbol from config. |
+| `%vault_balance_formatted%` | Current player's balance formatted with the plugin's economy format. |
+| `%vault_eco_balance%` | Current player's raw economy balance. |
+| `%vault_eco_balance_formatted%` | Current player's formatted economy balance. |
+| `%vault_eco_balance_fixed%` | Current player's balance with exactly 2 decimal places. |
+| `%vault_eco_balance_commas%` | Current player's balance with comma thousand separators. |
+| `%vault_eco_balance_short%` | Current player's abbreviated balance, such as `1.2k` or `3.4m`. |
+| `%vault_currency_symbol%` | Currency symbol from the plugin config. |
 | `%vault_balance_<player>%` | Raw balance of the specified player. |
 | `%vault_balance_formatted_<player>%` | Formatted balance of the specified player. |
-| `%vault_ecobalance<0-8>dp%` | Custom decimal places. |
-| `%vault_wallet%` / `%vault_bank%` / `%vault_net%` / `%vault_interest%` / `%vault_loan_*%` | Bank / net / loan (see wiki). |
-| `%vault_top%` / `%vault_top_<n>%` / `%vault_top_name_<n>%` / `%vault_top_amount_<n>%` | Leaderboard placeholders. |
-
-Same identifiers are also registered under `%vault2_*%`. On secondary servers running Vault2Slave, bank/loan placeholders that are not synced resolve to `0`.
+| `%vault_ecobalance<0-8>dp%` | Current player's balance with a custom number of decimal places. |
+| `%vault_top%` | Top 10 richest players as a multiline list. |
+| `%vault_top_<n>%` | Full top entry for rank *n*. |
+| `%vault_top_name_<n>%` | Player name at rank *n*. |
+| `%vault_top_amount_<n>%` | Formatted balance at rank *n*. |
 
 </details>
 
@@ -223,14 +229,19 @@ Same identifiers are also registered under `%vault2_*%`. On secondary servers ru
 
 ## 🐛 Bug Reports
 
-Please report bugs via **GitHub Issues** on this repository:  
-[https://github.com/dpembo/GlobeworksVault2.0/issues](https://github.com/dpembo/GlobeworksVault2.0/issues)
+**Please do not report or post bugs or errors in the review section / comments.**
+All reports should be submitted on our **Discord server** or via **GitHub Issues** in this repository.
 
-For secondary-server / RPC issues, also see [GlobeworksVault2.0_Slave](https://github.com/dpembo/GlobeworksVault2.0_Slave).
+<p align="center">
+  <a href="https://discord.gg/SfKvR4CbUj">
+    <img src="https://i.imgur.com/fT5fdFB.png" alt="Discord Invite" width="320" />
+  </a>
+</p>
 
 ---
 
-## Credits
-
-- Original Vault2.0 by [shalom25](https://github.com/shalom25/Vault2.0) and contributors  
-- Globeworks fork & multi-server work: [Globeworks](https://globeworks.uk) / [dpembo](https://github.com/dpembo)
+<p align="center">
+  <a href="https://bstats.org/plugin/bukkit/vault2/28342">
+    <img src="https://bstats.org/signatures/bukkit/vault2.svg" alt="bStats Plugin Signature" />
+  </a>
+</p>
