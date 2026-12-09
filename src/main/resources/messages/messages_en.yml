@@ -304,13 +304,15 @@ loan:
     menu_fallback: "&aLoan menu unavailable. Use &f/%label% apply &aor &f/%label% pay&a."
     apply:
       usage: |
-        &eUsage: &f/%label% apply <total> <payment_per_installment> [duration]
+        &eUsage: &f/%label% apply <total> <payment_per_installment> [every]
+        &7(every = how often each payment is charged, e.g. 30m, 1h, 1d, 2w. Default is &f%every%&7.)
         &eExamples:
-        &f  /%label% apply 10000 1000      &7→ 10 installments of 1000
-        &f  /%label% apply 5000 2500 1d   &7→ due in 1 day, max 2 installments
+        &f  /%label% apply 10000 1000      &7→ 10 installments of 1000, every %every%
+        &f  /%label% apply 5000 200 30m    &7→ 25 installments of 200, every 30 minutes
+        &f  /%label% apply 5000 2500 1d    &7→ 2 installments of 2500, every 1 day
     pay:
-      usage: "&eUsage: &f/%label% pay <amount> &7(pay a specific amount, or type &fall&7 / &ftodo&7 to pay the remaining)"
-    invalid_duration: "&cInvalid duration &f%value%&c. Use &f30m&c, &f1h&c, &f1d&c, &f2w&c."
+      usage: "&eUsage: &f/%label% pay <amount> &7(pay a specific amount, or type &fall&7 / &ftodo&7 / &ffull&7 to pay the remaining)"
+    invalid_duration: "&cInvalid period &f%value%&c. Use &f30m&c, &f1h&c, &f1d&c, &f2w&c."
   charge:
     success: "&cInstallment charged: &6%amount%. Remaining: &e%remaining%."
     missed: "&cInstallment not charged (&6%amount%). Missed &e%missed%/%max_missed%."
@@ -442,18 +444,18 @@ history:
 
 # ===== /vault offlinepay =====
 offlinepay:
-  unavailable: "&cOffline payments not available."
-  queued_to_player: "&aPayment of &6%amount% &a queued for &f%player% &a (ID #%id%). Delivered when they join."
-  delivered_on_join: "&aYou had &f%count% &apending offline payment(s) delivered to your wallet."
+  unavailable: "&cOffline payments are currently unavailable."
+  queued_to_player: "&aA payment of &6%amount% &ahas been queued for &f%player%&a. Payment ID: &f#%id%&a. The payment will be delivered automatically when the recipient next joins the server."
+  delivered_on_join: "&aYour pending offline payments have been delivered to your wallet. Total received: &f%count%&a."
   list:
     header: "&ePending offline payments: &f%count%"
     line: "  #%id% &f%from_name% &7→ &f%to_name% &e%amount% &7(%time_ago% ago)"
-    empty: "&7  (no pending payments)"
+    empty: "&7  (No pending payments)"
   refund:
     usage: "Usage: /vault offlinepay refund <id>"
-    invalid_id: "&cInvalid ID."
-    success: "&aPayment &f#%id% &arefunded."
-    not_found: "&cPayment &f#%id% &cnot found."
+    invalid_id: "&cInvalid payment ID."
+    success: "&aPayment &f#%id% &ahas been refunded."
+    not_found: "&cPayment &f#%id% &cwas not found."
 
 # ===== /eco admin =====
 eco:

@@ -304,13 +304,15 @@ loan:
     menu_fallback: "&aKredi menüsü kullanılamıyor. Kullan: &f/%label% apply &a veya &f/%label% pay&a."
     apply:
       usage: |
-        &eKullanım: &f/%label% apply <toplam_tutar> <taksit_tutari> [süre]
+        &eKullanım: &f/%label% apply <toplam_tutar> <taksit_tutari> [her]
+        &7(her = her ödemenin ne sıklıkla tahsil edileceği, örn. 30d, 1s, 1g, 2h. Varsayılan: &f%every%&7.)
         &eÖrnekler:
-        &f  /%label% apply 10000 1000      &7→ 1000'lik 10 taksit
-        &f  /%label% apply 5000 2500 1g    &7→ 1 günde öde, maks 2 taksit
+        &f  /%label% apply 10000 1000      &7→ 1000'lik 10 taksit, her %every%
+        &f  /%label% apply 5000 200 30d    &7→ 200'şer 25 taksit, her 30 dakika
+        &f  /%label% apply 5000 2500 1g    &7→ 2500'şer 2 taksit, her 1 gün
     pay:
-      usage: "&eKullanım: &f/%label% pay <tutar> &7(belli bir tutar öde, ya da kalan için &ftamam&7 / &ftüm&7 yaz)"
-    invalid_duration: "&cGeçersiz süre: &f%value%&c. Kullan: &f30d&c, &f1s&c, &f1g&c, &f2h&c."
+      usage: "&eKullanım: &f/%label% pay <tutar> &7(belli bir tutar öde, ya da kalan için &ftamam&7 / &ftüm&7 / &ftodo&7 / &ffull&7 yaz)"
+    invalid_duration: "&cGeçersiz dönem: &f%value%&c. Kullan: &f30d&c, &f1s&c, &f1g&c, &f2h&c."
   charge:
     success: "&cTaksit tahsil edildi: &6%amount%. Kalan: &e%remaining%."
     missed: "&cTaksit tahsil edilemedi (&6%amount%&c). Kaçırılan &e%missed%/%max_missed%."
@@ -442,6 +444,8 @@ history:
 # ===== /vault offlinepay =====
 offlinepay:
   unavailable: "&cÇevrimdışı ödemeler kullanılamıyor."
+  queued_to_player: "&aÖdeme &6%amount% &a, &f%player% &a için kuyruğa alındı (ID #%id%). Katilinca teslim edilecek."
+  delivered_on_join: "&aCüzdanınıza &f%count% &abekleyen çevrimdışı ödeme(ler) teslim edildi."
   list:
     header: "&eBekleyen çevrimdışı ödemeler: &f%count%"
     line: "  #%id% &f%from_name% &7→ &f%to_name% &e%amount% &7(%time_ago% önce)"

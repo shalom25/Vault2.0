@@ -304,13 +304,15 @@ loan:
     menu_fallback: "&aMenu de empréstimos indisponível. Use &f/%label% apply &aou &f/%label% pay&a."
     apply:
       usage: |
-        &eUso: &f/%label% apply <total> <valor_parcela> [duracao]
+        &eUso: &f/%label% apply <total> <valor_parcela> [a cada]
+        &7(a cada = frequência de cobrança de cada parcela, ex. 30m, 1h, 1d, 2s. Padrão: &f%every%&7.)
         &eExemplos:
-        &f  /%label% apply 10000 1000      &7→ 10 parcelas de 1000
-        &f  /%label% apply 5000 2500 1d    &7→ pagar em 1 dia, max 2 parcelas
+        &f  /%label% apply 10000 1000      &7→ 10 parcelas de 1000, a cada %every%
+        &f  /%label% apply 5000 200 30m    &7→ 25 parcelas de 200, a cada 30 minutos
+        &f  /%label% apply 5000 2500 1d    &7→ 2 parcelas de 2500, a cada 1 dia
     pay:
-      usage: "&eUso: &f/%label% pay <valor> &7(pague um valor especifico, ou digite &fall&7 / &ftudo&7 para pagar o restante)"
-    invalid_duration: "&cDuracao invalida: &f%value%&c. Use &f30m&c, &f1h&c, &f1d&c, &f2s&c."
+      usage: "&eUso: &f/%label% pay <valor> &7(pague um valor especifico, ou digite &fall&7 / &ftudo&7 / &fcompleto&7 / &ftodo&7 / &ffull&7 para pagar o restante)"
+    invalid_duration: "&cPeríodo inválido: &f%value%&c. Use &f30m&c, &f1h&c, &f1d&c, &f2s&c."
   charge:
     success: "&cParcela cobrada: &6%amount%. Restante: &e%remaining%."
     missed: "&cNao foi possivel cobrar a parcela (&6%amount%). Falhas &e%missed%/%max_missed%."
@@ -442,6 +444,8 @@ history:
 # ===== /vault offlinepay =====
 offlinepay:
   unavailable: "&cPagamentos offline não disponíveis."
+  queued_to_player: "&aPagamento de &6%amount% &a na fila para &f%player% &a (ID #%id%). Sera entregado quando ele(a) entrar."
+  delivered_on_join: "&aVoce tinha &f%count% &apagamento(s) offline pendente(s) entregue(s) na sua carteira."
   list:
     header: "&ePagamentos offline pendentes: &f%count%"
     line: "  #%id% &f%from_name% &7→ &f%to_name% &e%amount% &7(%time_ago% atrás)"

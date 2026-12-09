@@ -1,4 +1,9 @@
-﻿# Vault 2.0 — internal economy compatible with the Vault API
+#     __     __     _      _   _   _       _____       ____       ___
+#     \ \   / /    / \    | | | | | |     |_   _|     |___ \     / _ \
+#      \ \ / /    / _ \   | | | | | |       | |         __) |   | | | |
+#       \ V /    / ___ \  | |_| | | |___    | |      / __/   _  | |_| |
+#        \_/    /_/   \_\  \___/  |_____|   |_|     |_____| (_)  \___/
+# Vault 2.0 — internal economy compatible with the Vault API
 # Provides balance, player-to-player payments, and config/message reload.
 # Commands: /balance, /pay, /vault reload. No external Vault.jar required.
 plugin_version: v2.1.2
@@ -188,6 +193,8 @@ loans:
     5000: 250
   # Maximum number of installments allowed when creating a loan.
   max_installments: 60
+  # Interest per installment, as a percentage of the loan amount (2 = 2%; 0 disables).
+  interest: 0
   # Default time between installments in hours.
   default_interval_hours: 24
   # How often the plugin checks if an installment should be charged.
@@ -265,6 +272,7 @@ loans:
 # - %vault_loan_total% / _remainder% / _installment_amount% (all formats) - Loan amounts.
 # - %vault_loan_installments_left% - Number of installments remaining (integer).
 # - %vault_loan_interest% (all formats) - Total remaining interest to pay.
+# - %vault_next_loan_payment_hours_left% - Whole hours until the next loan charge (0 if no active loan).
 #
 # Guides
 # - Pay

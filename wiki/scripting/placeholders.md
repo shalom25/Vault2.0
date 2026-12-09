@@ -77,6 +77,7 @@ Same 6 variants — replace `balance` with `bank`:
 | `%vault_loan_installments_left%` | Integer installments remaining. |
 | `%vault_loan_installments_left_formatted%` | Formatted remaining installments. |
 | `%vault_loan_interest%` (all 6 variants) | Total interest still to be paid. |
+| `%vault_next_loan_payment_hours_left%` | Integer hours until the next loan charge (0 if none active). |
 
 ### Top rankings & Misc
 

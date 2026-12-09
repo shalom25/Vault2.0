@@ -98,7 +98,7 @@ public final class BankService {
         OfflinePlayer p = Bukkit.getOfflinePlayer(uuid);
         if (!Double.isFinite(amount) || amount <= 0) return false;
         double bal = getBankBalance(uuid);
-        if (bal < amount) return false;
+        if (bal + 1.0E-4 < amount) return false;
         EconomyResponse r = economy.depositPlayer(cid, p, amount, TxType.BANK_WITHDRAW, "bank withdraw");
         if (!r.transactionSuccess()) return false;
         bankBalances.merge(uuid, -amount, (a, b) -> sanitize(a + b));

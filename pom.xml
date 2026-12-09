@@ -136,6 +136,14 @@
               <shadedArtifactAttached>false</shadedArtifactAttached>
               <createDependencyReducedPom>true</createDependencyReducedPom>
               <minimizeJar>false</minimizeJar>
+              <filters>
+                <filter>
+                  <artifact>com.github.MilkBowl:VaultAPI</artifact>
+                  <excludes>
+                    <exclude>net/milkbowl/vault/Vault.class</exclude>
+                  </excludes>
+                </filter>
+              </filters>
               <relocations>
                 <relocation>
                   <pattern>org.bstats</pattern>

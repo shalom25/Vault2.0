@@ -304,13 +304,15 @@ loan:
     menu_fallback: "&aऋण मेन्यू अनुपलब्ध है। &f/%label% apply &aया &f/%label% pay&a का प्रयोग करें।"
     apply:
       usage: |
-        &eउपयोग: &f/%label% apply <कुल_राशि> <प्रति_किस्त> [अवधि]
+        &eउपयोग: &f/%label% apply <कुल_राशि> <प्रति_किस्त> [हर]
+        &7(हर = प्रत्येक भुगतान की कटौती कितनी बार होती है, उदा. 30m, 1h, 1d, 2w. डिफ़ॉल्ट: &f%every%&7.)
         &eउदाहरण:
-        &f  /%label% apply 10000 1000      &7→ 1000 की 10 किस्तें
-        &f  /%label% apply 5000 2500 1d   &7→ 1 दिन में देय, अधिकतम 2 किस्तें
+        &f  /%label% apply 10000 1000      &7→ 1000 की 10 किस्तें, हर %every%
+        &f  /%label% apply 5000 200 30m    &7→ 200 की 25 किस्तें, हर 30 मिनट
+        &f  /%label% apply 5000 2500 1d   &7→ 2500 की 2 किस्तें, हर 1 दिन
     pay:
-      usage: "&eउपयोग: &f/%label% pay <राशि> &7(एक विशिष्ट राशि का भुगतान करें, या शेष भुगतान करने के लिए &fall&7 / &ftodo&7 टाइप करें)"
-    invalid_duration: "&cअमान्य अवधि &f%value%&c। &f30m&c, &f1h&c, &f1d&c, &f2w&c का प्रयोग करें।"
+      usage: "&eउपयोग: &f/%label% pay <राशि> &7(एक विशिष्ट राशि का भुगतान करें, या शेष भुगतान करने के लिए &fसभी&7 / &fपूर्ण&7 / &fall&7 / &ftodo&7 / &ffull&7 टाइप करें)"
+    invalid_duration: "&cअमान्य अवधि: &f%value%&c। &f30m&c, &f1h&c, &f1d&c, &f2w&c का प्रयोग करें।"
   charge:
     success: "&cकिस्त वसूल की गई: &6%amount%. शेष: &e%remaining%."
     missed: "&cकिस्त वसूल नहीं की जा सकी (&6%amount%). चूक &e%missed%/%max_missed%."
@@ -442,6 +444,8 @@ history:
 # ===== /vault offlinepay =====
 offlinepay:
   unavailable: "&cऑफलाइन भुगतान उपलब्ध नहीं हैं।"
+  queued_to_player: "&aPayment: &6%amount% &a→ Player: &f%player% &a (ID #%id%). Server mein pravesh karne par deliver kiya jayega."
+  delivered_on_join: "&aAapke wallet mein &f%count% &apending offline payment(s) deliver kar diye gaye."
   list:
     header: "&eलंबित ऑफलाइन भुगतान: &f%count%"
     line: "  #%id% &f%from_name% &7→ &f%to_name% &e%amount% &7(%time_ago% पहले)"

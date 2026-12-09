@@ -390,6 +390,16 @@ public class SimpleEconomy implements Economy {
         return df.format(amount);
     }
 
+    public String formatNumberPlain(String currencyId, double amount, boolean withThousandsSeparator) {
+        DecimalFormat df = getCurrency(currencyId).buildDecimalFormat();
+        df.setGroupingUsed(withThousandsSeparator);
+        return df.format(amount);
+    }
+
+    public String formatNumberPlain(double amount, boolean withThousandsSeparator) {
+        return formatNumberPlain(defaultCurrencyId, amount, withThousandsSeparator);
+    }
+
     @Override
     public String format(double amount) {
         return format(defaultCurrencyId, amount);
@@ -595,7 +605,7 @@ public class SimpleEconomy implements Economy {
                 return new EconomyResponse(0.0, bal, ResponseType.FAILURE, "Invalid amount");
             }
             double bal = getBalance(currencyId, player);
-            if (bal < amount) {
+            if (bal + 1.0E-4 < amount) {
                 return new EconomyResponse(0.0, bal, ResponseType.FAILURE, "Insufficient funds");
             }
             double newBal = sanitizeBalance(bal - amount);
@@ -619,7 +629,7 @@ public class SimpleEconomy implements Economy {
         }
         createPlayerAccount(currencyId, player, normalizedWorld);
         double bal = getWorldBalance(currencyId, player, normalizedWorld);
-        if (bal < amount) {
+        if (bal + 1.0E-4 < amount) {
             return new EconomyResponse(0.0, bal, ResponseType.FAILURE, "Insufficient funds");
         }
         double newBal = sanitizeBalance(bal - amount);
@@ -674,7 +684,7 @@ public class SimpleEconomy implements Economy {
             return new EconomyResponse(0.0, bal, ResponseType.FAILURE, "Invalid amount");
         }
         double fromBal = getBalance(currencyId, from);
-        if (fromBal < amount) {
+        if (fromBal + 1.0E-4 < amount) {
             return new EconomyResponse(0.0, fromBal, ResponseType.FAILURE, "Insufficient funds");
         }
         createPlayerAccount(currencyId, to);

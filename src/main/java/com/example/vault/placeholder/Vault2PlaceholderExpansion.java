@@ -14,6 +14,7 @@ import com.example.vault.economy.SimpleEconomy;
 import com.example.vault.economy.BankService;
 import com.example.vault.loans.Loan;
 import com.example.vault.loans.LoanService;
+import com.example.vault.loans.LoanStatus;
 import org.bukkit.Bukkit;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -88,11 +89,23 @@ public class Vault2PlaceholderExpansion extends PlaceholderExpansion {
 
     private double sanitize(double v) { return Double.isFinite(v) ? v : 0.0; }
 
+    private String formatFixedLocale(double a) {
+        SimpleEconomy se = getSimpleEconomy();
+        if (se != null) return se.formatNumberPlain(a, false);
+        return String.format(Locale.ROOT, "%.2f", a);
+    }
+
+    private String formatCommasLocale(double a) {
+        SimpleEconomy se = getSimpleEconomy();
+        if (se != null) return se.formatNumberPlain(a, true);
+        return formatWithCommas(a);
+    }
+
     private enum Style { RAW, FIXED, COMMAS, SHORT, FORMATTED, INT }
 
     private Style styleFromSuffix(String key, String base) {
         String suffix = key.substring(base.length());
-        if (suffix.isEmpty()) return Style.FIXED;
+        if (suffix.isEmpty()) return Style.COMMAS;
         if (suffix.equals("_raw")) return Style.RAW;
         if (suffix.equals("_int")) return Style.INT;
         if (suffix.equals("_fixed")) return Style.FIXED;
@@ -106,8 +119,8 @@ public class Vault2PlaceholderExpansion extends PlaceholderExpansion {
         double a = sanitize(amount);
         return switch (style) {
             case RAW -> String.valueOf(a);
-            case FIXED -> String.format(Locale.ROOT, "%.2f", a);
-            case COMMAS -> formatWithCommas(a);
+            case FIXED -> formatFixedLocale(a);
+            case COMMAS -> formatCommasLocale(a);
             case SHORT -> {
                 SimpleEconomy se = getSimpleEconomy();
                 if (se != null) yield se.formatShort(se.getDefaultCurrencyId(), a);
@@ -211,12 +224,23 @@ public class Vault2PlaceholderExpansion extends PlaceholderExpansion {
             return resolveLoanPlaceholder(key, player);
         }
 
+        if ("next_loan_payment_hours_left".equals(key)) {
+            if (player == null) return "0";
+            LoanService loans = getLoanService();
+            if (loans == null) return "0";
+            Loan loan = loans.getLoan(player.getUniqueId());
+            if (loan == null || loan.getStatus() != LoanStatus.ACTIVE) return "0";
+            long diff = loan.getNextChargeAtMs() - System.currentTimeMillis();
+            if (diff < 0L) diff = 0L;
+            return String.valueOf(diff / 3600000L);
+        }
+
         if (player == null) return "";
         switch (key) {
             case "balance": {
                 ensureAccountForRequest(player, player);
                 double bal = getBalanceForRequest(player, player);
-                return String.format(Locale.ROOT, "%.2f", bal);
+                return formatFixedLocale(bal);
             }
             case "balance_formatted": {
                 ensureAccountForRequest(player, player);
@@ -226,7 +250,7 @@ public class Vault2PlaceholderExpansion extends PlaceholderExpansion {
             case "eco_balance": {
                 ensureAccountForRequest(player, player);
                 double bal = getBalanceForRequest(player, player);
-                return String.format(Locale.ROOT, "%.2f", bal);
+                return formatFixedLocale(bal);
             }
             case "eco_balance_formatted": {
                 ensureAccountForRequest(player, player);
@@ -236,12 +260,12 @@ public class Vault2PlaceholderExpansion extends PlaceholderExpansion {
             case "eco_balance_fixed": {
                 ensureAccountForRequest(player, player);
                 double bal = getBalanceForRequest(player, player);
-                return String.format(Locale.ROOT, "%.2f", bal);
+                return formatFixedLocale(bal);
             }
             case "eco_balance_commas": {
                 ensureAccountForRequest(player, player);
                 double bal = getBalanceForRequest(player, player);
-                return formatWithCommas(bal);
+                return formatCommasLocale(bal);
             }
             case "eco_balance_short": {
                 ensureAccountForRequest(player, player);
@@ -265,7 +289,7 @@ public class Vault2PlaceholderExpansion extends PlaceholderExpansion {
                     OfflinePlayer other = PlayerResolver.resolveByNameWithOfflineFallback(plugin, name);
                     if (other == null) return "";
                     ensureAccountForRequest(other, player);
-                    return String.format(Locale.ROOT, "%.2f", getBalanceForRequest(other, player));
+                    return formatFixedLocale(getBalanceForRequest(other, player));
                 }
                 if (key.startsWith("ecobalance") && key.endsWith("dp")) {
                     String middle = key.substring("ecobalance".length(), key.length() - 2);
@@ -275,6 +299,14 @@ public class Vault2PlaceholderExpansion extends PlaceholderExpansion {
                         if (dp > 8) dp = 8;
                         ensureAccountForRequest(player, player);
                         double bal = getBalanceForRequest(player, player);
+                        SimpleEconomy se = getSimpleEconomy();
+                        if (se != null) {
+                            DecimalFormat df = se.getDefaultCurrency().buildDecimalFormat();
+                            df.setGroupingUsed(false);
+                            df.setMaximumFractionDigits(dp);
+                            df.setMinimumFractionDigits(dp);
+                            return df.format(bal);
+                        }
                         return String.format(Locale.ROOT, "%" + "." + dp + "f", bal);
                     } catch (NumberFormatException ignored) {
                         return "";
@@ -287,6 +319,7 @@ public class Vault2PlaceholderExpansion extends PlaceholderExpansion {
     private String resolveLoanPlaceholder(String key, OfflinePlayer player) {
         LoanService loans = getLoanService();
         Loan loan = loans != null ? loans.getLoan(player.getUniqueId()) : null;
+        boolean hasDebt = loan != null && isFiniteNonNegative(loan.getRemaining()) && loan.getRemaining() > 0.0;
         String rest = key.substring("loan_".length());
         switch (rest) {
             case "total":
@@ -296,8 +329,8 @@ public class Vault2PlaceholderExpansion extends PlaceholderExpansion {
             case "total_fixed": {
                 Style style = styleFromSuffix("loan_" + rest, "loan_total");
                 if (style == null) return "";
-                double principal = loan != null && isFiniteNonNegative(loan.getPrincipal()) ? loan.getPrincipal() : 0.0;
-                if (loan != null && isFiniteNonNegative(loan.getInstallmentsLeft()) && loan.getInstallmentsLeft() > 0
+                double principal = hasDebt && isFiniteNonNegative(loan.getPrincipal()) ? loan.getPrincipal() : 0.0;
+                if (hasDebt && isFiniteNonNegative(loan.getInstallmentsLeft()) && loan.getInstallmentsLeft() > 0
                         && isFiniteNonNegative(loan.getInstallmentAmount())) {
                     double withInstallments = loan.getInstallmentAmount() * loan.getInstallmentsLeft();
                     if (withInstallments > principal) principal = withInstallments;
@@ -321,7 +354,7 @@ public class Vault2PlaceholderExpansion extends PlaceholderExpansion {
             case "installment_amount_fixed": {
                 Style style = styleFromSuffix("loan_" + rest, "loan_installment_amount");
                 if (style == null) return "";
-                double v = loan != null && isFiniteNonNegative(loan.getInstallmentAmount()) ? loan.getInstallmentAmount() : 0.0;
+                double v = hasDebt && isFiniteNonNegative(loan.getInstallmentAmount()) ? loan.getInstallmentAmount() : 0.0;
                 return formatMoney(v, style);
             }
             case "installments_left":

@@ -300,13 +300,15 @@ loan:
     menu_fallback: "&aMenu pożyczek niedostępne. Użyj &f/%label% apply &alub &f/%label% pay&a."
     apply:
       usage: |
-        &eUżycie: &f/%label% apply <całkowita_kwota> <kwota_na_rate> [okres]
+        &eUżycie: &f/%label% apply <całkowita_kwota> <kwota_na_rate> [co]
+        &7(co = jak często pobierana jest każda rata, np. 30m, 1h, 1d, 2w. Domyślnie: &f%every%&7.)
         &ePrzykłady:
-        &f  /%label% apply 10000 1000      &7→ 10 rat po 1000
-        &f  /%label% apply 5000 2500 1d   &7→ termin w 1 dniu, maks 2 raty
+        &f  /%label% apply 10000 1000      &7→ 10 rat po 1000, co %every%
+        &f  /%label% apply 5000 200 30m    &7→ 25 rat po 200, co 30 minut
+        &f  /%label% apply 5000 2500 1d   &7→ 2 rat po 2500, co 1 dzień
     pay:
-      usage: "&eUżycie: &f/%label% pay <kwota> &7(zapłać określoną kwotę, lub wpisz &fall&7 / &ftodo&7 aby spłacić resztę)"
-    invalid_duration: "&cNieprawidłowy okres &f%value%&c. Użyj &f30m&c, &f1h&c, &f1d&c, &f2w&c."
+      usage: "&eUżycie: &f/%label% pay <kwota> &7(zapłać określoną kwotę, lub wpisz &fwszystko&7 / &fcałość&7 / &fall&7 / &ftodo&7 / &ffull&7 aby spłacić resztę)"
+    invalid_duration: "&cNieprawidłowy okres: &f%value%&c. Użyj &f30m&c, &f1h&c, &f1d&c, &f2w&c."
   charge:
     success: "&cPobrano ratę: &6%amount%. Pozostało: &e%remaining%."
     missed: "&cNie pobrano raty (&6%amount%). Brak &e%missed%/%max_missed%."
@@ -435,6 +437,8 @@ history:
 
 offlinepay:
   unavailable: "&cPłatności offline nie są dostępne."
+  queued_to_player: "&aPłatność &6%amount% &a w kolejce dla &f%player% &a (ID #%id%). Zostanie dostarczone po dolaczeniu."
+  delivered_on_join: "&aMasz &f%count% &aoczekujących płatności offline dostarczonych do twojego portfela."
   list:
     header: "&eOczekujące płatności offline: &f%count%"
     line: "  #%id% &f%from_name% &7→ &f%to_name% &e%amount% &7(%time_ago% temu)"

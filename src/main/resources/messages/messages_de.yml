@@ -313,13 +313,15 @@ loan:
     menu_fallback: "&aKreditmenü nicht verfügbar. Benutze &f/%label% apply &aoder &f/%label% pay&a."
     apply:
       usage: |
-        &eVerwendung: &f/%label% apply <gesamtbetrag> <rate_pro_rate> [dauer]
+        &eVerwendung: &f/%label% apply <gesamtbetrag> <rate_pro_rate> [je]
+        &7(je = wie oft jede Zahlung eingezogen wird, z.B. 30m, 1h, 1t, 2w. Standard: &f%every%&7.)
         &eBeispiele:
-        &f  /%label% apply 10000 1000      &7→ 10 Raten à 1000
-        &f  /%label% apply 5000 2500 1t    &7→ Rückzahlung in 1 Tag, max 2 Raten
+        &f  /%label% apply 10000 1000      &7→ 10 Raten à 1000, je %every%
+        &f  /%label% apply 5000 200 30m    &7→ 25 Raten à 200, je 30 Minuten
+        &f  /%label% apply 5000 2500 1t    &7→ 2 Raten à 2500, je 1 Tag
     pay:
-      usage: "&eVerwendung: &f/%label% pay <betrag> &7(einen bestimmten Betrag zahlen, oder &falle&7 / &fkomplett&7 schreiben fur den Rest)"
-    invalid_duration: "&cUngültige Dauer: &f%value%&c. Verwende &f30m&c, &f1h&c, &f1t&c, &f2w&c."
+      usage: "&eVerwendung: &f/%label% pay <betrag> &7(einen bestimmten Betrag zahlen, oder &falle&7 / &fkomplett&7 / &ftodo&7 / &ffull&7 schreiben fur den Rest)"
+    invalid_duration: "&cUngültiger Zeitraum: &f%value%&c. Verwende &f30m&c, &f1h&c, &f1t&c, &f2w&c."
   charge:
     success: "&cRate eingezogen: &6%amount%. Verbleibend: &e%remaining%."
     missed: "&cRate konnte nicht eingezogen werden (&6%amount%). Fehlversuche &e%missed%/%max_missed%."
@@ -451,6 +453,8 @@ history:
 # ===== /vault offlinepay =====
 offlinepay:
   unavailable: "&cOffline-Zahlungen nicht verfügbar."
+  queued_to_player: "&aZahlung von &6%amount% &a in der Warteschlange für &f%player% &a (ID #%id%). Wird zugestellt wenn er/sie den Server betritt."
+  delivered_on_join: "&aDu hattest &f%count% &aausstehende(n) Offline-Zahlung(en), die deiner Geldboerse gutgeschrieben wurden."
   list:
     header: "&eAusstehende Offline-Zahlungen: &f%count%"
     line: "  #%id% &f%from_name% &7→ &f%to_name% &e%amount% &7(vor %time_ago%)"

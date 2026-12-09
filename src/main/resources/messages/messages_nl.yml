@@ -304,13 +304,15 @@ loan:
     menu_fallback: "&aLeningmenu niet beschikbaar. Gebruik &f/%label% apply &aof &f/%label% pay&a."
     apply:
       usage: |
-        &eGebruik: &f/%label% apply <totaal> <bedrag_per_termijn> [duur]
+        &eGebruik: &f/%label% apply <totaal> <bedrag_per_termijn> [elke]
+        &7(elke = hoe vaak elke betaling wordt afgeschreven, bijv. 30m, 1h, 1d, 2w. Standaard: &f%every%&7.)
         &eVoorbeelden:
-        &f  /%label% apply 10000 1000      &7→ 10 termijnen van 1000
-        &f  /%label% apply 5000 2500 1d   &7→ vervalt over 1 dag, max 2 termijnen
+        &f  /%label% apply 10000 1000      &7→ 10 termijnen van 1000, elke %every%
+        &f  /%label% apply 5000 200 30m    &7→ 25 termijnen van 200, elke 30 minuten
+        &f  /%label% apply 5000 2500 1d   &7→ 2 termijnen van 2500, elke 1 dag
     pay:
-      usage: "&eGebruik: &f/%label% pay <bedrag> &7(betaal een specifiek bedrag, of typ &fall&7 / &ftodo&7 om het resterende te betalen)"
-    invalid_duration: "&cOngeldige duur &f%value%&c. Gebruik &f30m&c, &f1h&c, &f1d&c, &f2w&c."
+      usage: "&eGebruik: &f/%label% pay <bedrag> &7(betaal een specifiek bedrag, of typ &falles&7 / &fvolledig&7 / &fall&7 / &ftodo&7 / &ffull&7 om het resterende te betalen)"
+    invalid_duration: "&cOngeldige periode: &f%value%&c. Gebruik &f30m&c, &f1h&c, &f1d&c, &f2w&c."
   charge:
     success: "&cTermijn afgeschreven: &6%amount%. Resterend: &e%remaining%."
     missed: "&cTermijn kon niet worden afgeschreven (&6%amount%). Mislukkingen &e%missed%/%max_missed%."
@@ -442,6 +444,8 @@ history:
 # ===== /vault offlinepay =====
 offlinepay:
   unavailable: "&cOffline betalingen niet beschikbaar."
+  queued_to_player: "&aBetaling van &6%amount% &a in de wachtrij voor &f%player% &a (ID #%id%). Wordt bezorgd wanneer hij/zij de server joint."
+  delivered_on_join: "&aJe had &f%count% &awachtende offline betaling(en) die in je portemonnee zijn bijgeschreven."
   list:
     header: "&eOpenstaande offline betalingen: &f%count%"
     line: "  #%id% &f%from_name% &7→ &f%to_name% &e%amount% &7(%time_ago% geleden)"

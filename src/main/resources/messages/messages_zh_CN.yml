@@ -304,13 +304,15 @@ loan:
     menu_fallback: "&a贷款菜单不可用，请使用 &f/%label% apply &a或 &f/%label% pay&a。"
     apply:
       usage: |
-        &e用法：&f/%label% apply <总额> <每期还款> [期限]
+        &e用法：&f/%label% apply <总额> <每期还款> [每]
+        &7(每 = 每期还款的扣款频率，例如 30m、1h、1d、2w。默认：&f%every%&7。)
         &e示例：
-        &f  /%label% apply 10000 1000      &7→ 分10期，每期还1000
-        &f  /%label% apply 5000 2500 1d    &7→ 1天内还清，最多2期
+        &f  /%label% apply 10000 1000      &7→ 分10期，每期还1000，每%every%
+        &f  /%label% apply 5000 200 30m    &7→ 分25期，每期还200，每30分钟
+        &f  /%label% apply 5000 2500 1d    &7→ 分2期，每期还2500，每1天
     pay:
-      usage: "&e用法：&f/%label% pay <金额> &7(偿还指定金额，或者输入 &f全部&7 / &fall&7 还清剩余)"
-    invalid_duration: "&c无效期限：&f%value%&c。请使用 &f30分钟&c、&f1小时&c、&f1天&c、&f2周&c（缩写 30m / 1h / 1d / 2w）。"
+      usage: "&e用法：&f/%label% pay <金额> &7(偿还指定金额，或者输入 &f全部&7 / &f全额&7 / &fall&7 / &ftodo&7 / &ffull&7 还清剩余)"
+    invalid_duration: "&c无效周期：&f%value%&c。请使用 &f30m&c、&f1h&c、&f1d&c、&f2w&c。"
   charge:
     success: "&c已收取分期款：&6%amount%。剩余：&e%remaining%。"
     missed: "&c无法收取分期款（&6%amount%）。失败次数 &e%missed%/%max_missed%。"
@@ -442,6 +444,8 @@ history:
 # ===== /vault offlinepay 离线支付 =====
 offlinepay:
   unavailable: "&c离线支付不可用。"
+  queued_to_player: "&a已将 &6%amount% &a加入 &f%player% &a的离线支付队列 (ID #%id%). 加入服务器时将自动送达。"
+  delivered_on_join: "&a您有 &f%count% &a笔待处理的离线支付已发送至您的钱包。"
   list:
     header: "&e待处理的离线支付：&f%count%"
     line: "  #%id% &f%from_name% &7→ &f%to_name% &e%amount% &7(%time_ago% 前)"

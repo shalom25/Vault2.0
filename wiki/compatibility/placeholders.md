@@ -80,6 +80,7 @@ All 6 balance variants (raw/fixed/int/commas/short/formatted) apply to each nume
 | `%vault_loan_installments_left%` | Integer — how many installments remain. |
 | `%vault_loan_installments_left_formatted%` | Formatted installments left. |
 | `%vault_loan_interest%` (all 6) | Total remaining interest to be paid. |
+| `%vault_next_loan_payment_hours_left%` | Integer — whole hours until the next loan charge (0 if no active loan). |
 
 ### Top rankings & Misc
 

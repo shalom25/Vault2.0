@@ -105,12 +105,14 @@ public class LoanCommand implements CommandExecutor {
             if (args.length < 3) {
                 Map<String, String> m = new HashMap<>();
                 m.put("label", label);
+                m.put("every", everyDefault());
                 String key = messages.get("loan.cmd.apply.usage");
                 if (key == null || key.isEmpty() || key.equals("loan.cmd.apply.usage")) {
-                    p.sendMessage(color("&eUso: &f/" + label + " apply <total> <pago_por_cuota> [duración]"));
+                    p.sendMessage(color("&eUso: &f/" + label + " apply <total> <pago_por_cuota> [cada]"));
                     p.sendMessage(color("&eEjemplos:"));
-                    p.sendMessage(color("&f  /" + label + " apply 10000 1000      &7→ 10 cuotas de 1000"));
-                    p.sendMessage(color("&f  /" + label + " apply 5000 2500 1d   &7→ pagar en 1 día, máximo 2 cuotas"));
+                    p.sendMessage(color("&f  /" + label + " apply 10000 1000      &7→ 10 cuotas de 1000, cada " + everyDefault()));
+                    p.sendMessage(color("&f  /" + label + " apply 5000 200 30m    &7→ 25 cuotas de 200, cada 30 minutos"));
+                    p.sendMessage(color("&f  /" + label + " apply 5000 2500 1d   &7→ 2 cuotas de 2500, cada 1 día"));
                 } else {
                     p.sendMessage(messages.formatChat("loan.cmd.apply.usage", m));
                 }
@@ -128,12 +130,19 @@ public class LoanCommand implements CommandExecutor {
             }
             Long durationMs = null;
             if (args.length >= 4) {
-                durationMs = LoanService.parseDuration(args[3]);
+                int durationIndex = 3;
+                String maybeKeyword = args[3].toLowerCase(Locale.ROOT);
+                if ((maybeKeyword.equals("cada") || maybeKeyword.equals("every") || maybeKeyword.equals("each"))
+                        && args.length >= 5) {
+                    durationIndex = 4;
+                }
+                String durationRaw = args[durationIndex];
+                durationMs = LoanService.parseDuration(durationRaw);
                 if (durationMs == null) {
-                    Map<String, String> m = Collections.singletonMap("value", args[3]);
+                    Map<String, String> m = Collections.singletonMap("value", durationRaw);
                     String key = messages.get("loan.cmd.invalid_duration");
                     if (key == null || key.isEmpty() || key.equals("loan.cmd.invalid_duration")) {
-                        p.sendMessage(color("&cDuración inválida: &f%value%&c. Usa 30m, 1h, 1d, 2w.".replace("%value%", args[3])));
+                        p.sendMessage(color("&cPeriodo inválido: &f%value%&c. Usa 30m, 1h, 1d, 2w.".replace("%value%", durationRaw)));
                     } else {
                         p.sendMessage(messages.formatChat("loan.cmd.invalid_duration", m));
                     }
@@ -150,7 +159,7 @@ public class LoanCommand implements CommandExecutor {
                 m.put("label", label);
                 String key = messages.get("loan.cmd.pay.usage");
                 if (key == null || key.isEmpty() || key.equals("loan.cmd.pay.usage")) {
-                    p.sendMessage(color("&eUso: &f/" + label + " pay <monto>      &7(paga lo que quieras o 'todo'/'all' para pagar el resto)"));
+                    p.sendMessage(color("&eUso: &f/" + label + " pay <monto>      &7(paga lo que quieras o 'todo'/'all'/'full' para pagar el resto)"));
                 } else {
                     p.sendMessage(messages.formatChat("loan.cmd.pay.usage", m));
                 }
@@ -159,9 +168,10 @@ public class LoanCommand implements CommandExecutor {
             String raw = args[1];
             String lower = raw.toLowerCase(Locale.ROOT);
             double amount;
-            if (lower.equals("all") || lower.equals("todo") || lower.equals("full")) {
+            if (isPayAllKeyword(lower)) {
                 var loan = loanService.getLoan(p.getUniqueId());
-                if (loan == null || !String.valueOf(loan.getStatus()).equals("ACTIVE")) {
+                String status = loan == null ? null : String.valueOf(loan.getStatus());
+                if (loan == null || (!"ACTIVE".equals(status) && !"DEFAULTED".equals(status))) {
                     amount = 999_999_999_999.0;
                 } else {
                     amount = loan.getRemaining() + 0.01;
@@ -182,11 +192,60 @@ public class LoanCommand implements CommandExecutor {
         return true;
     }
 
+    private String everyDefault() {
+        int h = plugin.getConfig().getInt("loans.default_interval_hours", 24);
+        if (h <= 0) h = 24;
+        if (h >= 24 && h % 24 == 0) {
+            int d = h / 24;
+            return d + "d";
+        }
+        return h + "h";
+    }
+
+    private static boolean isPayAllKeyword(String lower) {
+        if (lower == null) return false;
+        switch (lower) {
+            case "all":
+            case "todo":
+            case "full":
+            case "tudo":
+            case "tout":
+            case "plein":
+            case "complet":
+            case "alles":
+            case "volledig":
+            case "komplett":
+            case "alle":
+            case "wszystko":
+            case "całość":
+            case "całosc":
+            case "всё":
+            case "все":
+            case "полностью":
+            case "сбросить":
+            case "tamam":
+            case "tüm":
+            case "hepsi":
+            case "全部":
+            case "全额":
+            case "全額":
+            case "すべて":
+            case "全て":
+            case "ぜんぶ":
+            case "सभी":
+            case "पूर्ण":
+                return true;
+            default:
+                return false;
+        }
+    }
+
     private void sendHelp(Player p, String label) {
+        String ev = everyDefault();
         p.sendMessage(color("&6===== &e/loan Help&6 ====="));
         p.sendMessage(color("&f/" + label + "                  &7Abrir menú préstamos (GUI)"));
-        p.sendMessage(color("&f/" + label + " apply <total> <pago> [dur] &7Pedir préstamo. Dur: 30m/1h/1d/2w"));
-        p.sendMessage(color("&f/" + label + " pay <amount|all>   &7Pagar una parte (o todo) del préstamo"));
+        p.sendMessage(color("&f/" + label + " apply <total> <pago> [cada] &7Pedir préstamo (ej. 30m, 1h, 1d, 2w; defecto " + ev + ")"));
+        p.sendMessage(color("&f/" + label + " pay <monto|todo>   &7Pagar una parte (o todo/full) del préstamo"));
         p.sendMessage(color("&f/" + label + " status            &7Estado de tu préstamo"));
         p.sendMessage(color("&f/" + label + " cancel            &7Cancelar conversación chat activa"));
     }

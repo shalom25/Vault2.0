@@ -3,6 +3,7 @@ main: net.milkbowl.vault.Vault
 load: STARTUP
 version: 2.1.2
 api-version: 1.13
+provides: [VaultAPI]
 description: Internal Economy provider like Vault 2.0 (no Vault.jar dependency)
 softdepend: [LuckPerms, PlaceholderAPI, SkinsRestorer]
 loadbefore: [MyCommand]
@@ -42,16 +43,16 @@ permissions:
     description: Allows viewing the top-richest players ranking via /vaultop, /eco top, and /vault top
     default: true
   vault.loan:
-    description: Allows using the whole loan system (/loan or /vault loan: request, pay, status, menu)
+    description: "Allows using the whole loan system (/loan or /vault loan - request, pay, status, menu)"
     default: true
   vault.withdraw:
-    description: Allows using /vault withdraw to create physical notes, AND right-clicking physical notes to redeem (cash) them
+    description: "Allows using /vault withdraw to create physical notes, AND right-clicking physical notes to redeem (cash) them"
     default: true
   vault.history:
     description: Allows using /vault history (transaction GUI)
     default: true
   vault.use:
-    description: Master "user" permission. Grants every NON-admin feature of the plugin (balance, pay, top ranking, loans, bank, physical notes, history, everything normal players need). Does NOT grant admin bypasses (pay min/max bypass, eco give/take/set/reset, offlinepay view/refund, reload/update/resetbalances). Those remain only for vault.admin / OP.
+    description: "Master 'user' permission. Grants every NON-admin feature of the plugin (balance, pay, top ranking, loans, bank, physical notes, history, everything normal players need). Does NOT grant admin bypasses (pay min/max bypass, eco give/take/set/reset, offlinepay view/refund, reload/update/resetbalances). Those remain only for vault.admin / OP."
     default: true
     children:
       vault.balance: true
@@ -62,13 +63,13 @@ permissions:
       vault.history: true
       vault.bank: true
   vault.bank:
-    description: Allows using the whole /vault bank section (balance / deposit / withdraw / top / menu / see other players)
+    description: "Allows using the whole /vault bank section (balance / deposit / withdraw / top / menu / see other players)"
     default: true
   vault.eco.admin:
-    description: Allows ALL admin /eco subcommands (give/add, take/remove, set, reset, top). Single permission that covers the entire admin economy command.
+    description: "Allows ALL admin /eco subcommands (give/add, take/remove, set, reset, top). Single permission that covers the entire admin economy command."
     default: op
   vault.admin:
-    description: Allows admin-only subcommands of /vault (reload, update, resetbalances, offlinepay). Also implicitly grants every vault.* permission.
+    description: "Allows admin-only subcommands of /vault (reload, update, resetbalances, offlinepay). Also implicitly grants every vault.* permission."
     default: op
     children:
       vault.use: true

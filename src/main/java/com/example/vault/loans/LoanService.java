@@ -227,7 +227,7 @@ public class LoanService implements Listener {
             return;
         }
         Loan loan = loans.get(player.getUniqueId());
-        if (loan == null || loan.getStatus() != LoanStatus.ACTIVE) {
+        if (!isOngoing(loan)) {
             player.sendMessage(messages.chat("loan.none"));
             return;
         }
@@ -243,7 +243,7 @@ public class LoanService implements Listener {
 
     public void sendStatus(Player player) {
         Loan loan = loans.get(player.getUniqueId());
-        if (loan == null || loan.getStatus() != LoanStatus.ACTIVE) {
+        if (!isOngoing(loan)) {
             player.sendMessage(messages.chat("loan.none"));
             return;
         }
@@ -302,6 +302,18 @@ public class LoanService implements Listener {
             player.sendMessage(messages.chat("loan.error.invalid_number"));
             return false;
         }
+        if (payment + 1.0E-9 > total) {
+            player.sendMessage(messages.chat("loan.error.invalid_number"));
+            return false;
+        }
+        double requiredMinInstallment = minimumInstallmentFor(total);
+        if (payment + 1.0E-9 < requiredMinInstallment) {
+            Map<String, String> m = new java.util.HashMap<>();
+            m.put("loan_amount", economy.format(total));
+            m.put("min_installment", economy.format(requiredMinInstallment));
+            player.sendMessage(messages.formatChat("loan.error.installment_too_small", m));
+            return false;
+        }
         int maxActive = plugin.getConfig().getInt("loans.max_active_per_player", 1);
         if (maxActive <= 0) maxActive = 1;
         Loan existing = loans.get(player.getUniqueId());
@@ -321,39 +333,31 @@ public class LoanService implements Listener {
         }
         int maxInstallments = plugin.getConfig().getInt("loans.max_installments", 60);
         if (maxInstallments < 1) maxInstallments = 60;
-        int installments;
-        long intervalMs = configIntervalMs();
+        int installments = (int) Math.ceil(total / payment);
+        if (installments < 1) installments = 1;
+        if (installments > maxInstallments) {
+            player.sendMessage(messages.formatChat("loan.error.too_many_installments", java.util.Collections.singletonMap("max", String.valueOf(maxInstallments))));
+            return false;
+        }
+        long intervalMs;
         long firstDelayMs;
         if (durationMsOrNull != null && durationMsOrNull > 0) {
-            long duration = Math.max(60000L, durationMsOrNull);
-            installments = (int) Math.ceil((double) duration / (double) Math.max(60000L, intervalMs));
-            if (installments < 1) installments = 1;
-            if (installments > maxInstallments) installments = maxInstallments;
-            firstDelayMs = Math.max(60000L, Math.min(duration, intervalMs));
+            intervalMs = Math.max(60000L, durationMsOrNull);
+            firstDelayMs = intervalMs;
         } else {
-            installments = (int) Math.ceil(total / payment);
-            if (installments < 1) installments = 1;
-            if (installments > maxInstallments) {
+            intervalMs = configIntervalMs();
+            firstDelayMs = intervalMs;
+        }
+        double effectivePayment = Math.max(0.01, total / (double) installments);
+        if (effectivePayment + 1.0E-9 < payment) {
+            effectivePayment = payment;
+            int newCount = (int) Math.ceil(total / payment);
+            if (newCount < 1) newCount = 1;
+            if (newCount > maxInstallments) {
                 player.sendMessage(messages.formatChat("loan.error.too_many_installments", java.util.Collections.singletonMap("max", String.valueOf(maxInstallments))));
                 return false;
             }
-            firstDelayMs = intervalMs;
-        }
-        double effectivePayment;
-        if (payment + 1.0E-9 >= total) {
-            effectivePayment = total;
-            installments = 1;
-        } else {
-            effectivePayment = total / (double) installments;
-            if (effectivePayment + 1.0E-9 < payment) {
-                effectivePayment = payment;
-                int newCount = (int) Math.ceil(total / payment);
-                if (newCount > maxInstallments) {
-                    player.sendMessage(messages.formatChat("loan.error.too_many_installments", java.util.Collections.singletonMap("max", String.valueOf(maxInstallments))));
-                    return false;
-                }
-                installments = Math.max(1, newCount);
-            }
+            installments = newCount;
         }
         if (!validateInstallmentAmount(player, total, effectivePayment)) {
             return false;
@@ -373,7 +377,7 @@ public class LoanService implements Listener {
             return false;
         }
         Loan loan = loans.get(player.getUniqueId());
-        if (loan == null || loan.getStatus() != LoanStatus.ACTIVE) {
+        if (!isOngoing(loan)) {
             player.sendMessage(messages.chat("loan.none"));
             return false;
         }
@@ -394,7 +398,8 @@ public class LoanService implements Listener {
             loan.setNextChargeAtMs(0L);
             loan.setInstallmentsLeft(0);
         } else {
-            double perInstallment = Math.max(0.01, loan.getInstallmentAmount());
+            double interestPerCuota = interestPerInstallment(loan);
+            double perInstallment = Math.max(0.01, loan.getInstallmentAmount() - interestPerCuota);
             int left = (int) Math.ceil(remaining / perInstallment);
             loan.setInstallmentsLeft(Math.max(1, left));
         }
@@ -411,24 +416,44 @@ public class LoanService implements Listener {
 
     public static Long parseDuration(String s) {
         if (s == null) return null;
-        String v = s.trim();
+        String v = s.trim().toLowerCase(Locale.ROOT);
         if (v.isEmpty()) return null;
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(?<n>\\d+)(?<u>[smhdwSMHDW])$").matcher(v);
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("^(\\d+(?:[.,]\\d+)?)\\s*([a-z\\u00e1\\u00e9\\u00ed\\u00f3\\u00fa\\u00f1]+)$")
+                .matcher(v);
         if (!m.matches()) return null;
-        long n;
-        try { n = Long.parseLong(m.group("n")); } catch (NumberFormatException e) { return null; }
-        if (n <= 0) return null;
-        char u = Character.toLowerCase(m.group("u").charAt(0));
+        double n;
+        try {
+            n = Double.parseDouble(m.group(1).replace(',', '.'));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        if (!Double.isFinite(n) || n <= 0.0) return null;
+        String u = m.group(2);
         long mul = switch (u) {
-            case 's' -> 1000L;
-            case 'm' -> 60000L;
-            case 'h' -> 3600000L;
-            case 'd' -> 86400000L;
-            case 'w' -> 604800000L;
+            case "s", "sec", "secs", "second", "seconds",
+                 "seg", "segs", "segundo", "segundos" -> 1000L;
+            case "m", "min", "mins", "minute", "minutes",
+                 "minuto", "minutos" -> 60000L;
+            case "h", "hr", "hrs", "hour", "hours",
+                 "hora", "horas" -> 3600000L;
+            case "d", "day", "days", "dia", "dias",
+                 "d\u00eda", "d\u00edas" -> 86400000L;
+            case "w", "week", "weeks", "sem", "semana", "semanas" -> 604800000L;
             default -> -1L;
         };
         if (mul < 0) return null;
-        return n * mul;
+        return Math.round(n * mul);
+    }
+
+    /**
+     * A loan is "ongoing" while it still has debt the player can pay: ACTIVE (normal) or
+     * DEFAULTED (in mora). Both can be repaid so a defaulted loan never becomes a dead end.
+     */
+    private static boolean isOngoing(Loan loan) {
+        if (loan == null) return false;
+        LoanStatus status = loan.getStatus();
+        return status == LoanStatus.ACTIVE || status == LoanStatus.DEFAULTED;
     }
 
     private boolean canUseLoans(Player player) {
@@ -459,7 +484,11 @@ public class LoanService implements Listener {
         long now = System.currentTimeMillis();
         if (loan.getNextChargeAtMs() > now) return;
 
-        double due = Math.min(loan.getInstallmentAmount(), loan.getRemaining());
+        double interestPerCuota = interestPerInstallment(loan);
+        double base = Math.max(0.01, loan.getInstallmentAmount() - interestPerCuota);
+        double principalPortion = Math.min(base, loan.getRemaining());
+        double interest = interestPerCuota * (principalPortion / base);
+        double due = principalPortion + interest;
         if (due <= 0.0) {
             loan.setStatus(LoanStatus.PAID);
             loan.setNextChargeAtMs(0L);
@@ -475,7 +504,7 @@ public class LoanService implements Listener {
         if (bal >= due) {
             EconomyResponse r = economy.withdrawPlayer(op, due);
             if (r != null && r.transactionSuccess()) {
-                loan.setRemaining(Math.max(0.0, loan.getRemaining() - due));
+                loan.setRemaining(Math.max(0.0, loan.getRemaining() - principalPortion));
                 loan.setInstallmentsLeft(Math.max(0, loan.getInstallmentsLeft() - 1));
                 loan.setMissedPayments(0);
                 if (loan.getRemaining() <= 0.0 || loan.getInstallmentsLeft() <= 0) {
@@ -725,7 +754,7 @@ public class LoanService implements Listener {
 
         if (c.state == ConversationState.ASK_PAY_AMOUNT) {
             Loan loan = loans.get(player.getUniqueId());
-            if (loan == null || loan.getStatus() != LoanStatus.ACTIVE) {
+            if (!isOngoing(loan)) {
                 conversations.remove(player.getUniqueId());
                 player.sendMessage(messages.chat("loan.none"));
                 return;
@@ -782,9 +811,11 @@ public class LoanService implements Listener {
             return;
         }
         Loan loan = new Loan(player.getUniqueId());
+        double base = Math.max(0.01, installmentAmount);
+        double interestPerCuota = Math.max(0.0, amount * loanInterestRate() / 100.0);
         loan.setPrincipal(amount);
         loan.setRemaining(amount);
-        loan.setInstallmentAmount(Math.max(0.01, installmentAmount));
+        loan.setInstallmentAmount(base + interestPerCuota);
         loan.setIntervalMs(Math.max(60000L, intervalMs));
         loan.setInstallmentsLeft(Math.max(1, installments));
         loan.setNextChargeAtMs(System.currentTimeMillis() + Math.max(60000L, firstDelayMs));
@@ -805,6 +836,20 @@ public class LoanService implements Listener {
         int hours = plugin.getConfig().getInt("loans.default_interval_hours", 24);
         if (hours <= 0) hours = 24;
         return hours * 3600000L;
+    }
+
+    private double loanInterestRate() {
+        double r = plugin.getConfig().getDouble("loans.interest", 0.0);
+        if (!Double.isFinite(r) || r < 0.0) r = 0.0;
+        return r;
+    }
+
+    private double interestPerInstallment(Loan loan) {
+        double rate = loanInterestRate();
+        if (rate <= 0.0 || loan == null) return 0.0;
+        double p = loan.getPrincipal();
+        if (!Double.isFinite(p) || p <= 0.0) return 0.0;
+        return p * rate / 100.0;
     }
 
     private boolean validateInstallmentAmount(Player player, double loanAmount, double installmentAmount) {

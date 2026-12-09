@@ -292,13 +292,15 @@ loan:
     menu_fallback: "&aローンメニューは利用できません。 &f/%label% apply &aまたは &f/%label% pay&a を使用してください。"
     apply:
       usage: |
-        &e使用方法: &f/%label% apply <合計金額> <分割1回あたりの金額> [期間]
+        &e使用方法: &f/%label% apply <合計金額> <分割1回あたりの金額> [毎]
+        &7(毎 = 各返済の引き落とし頻度、例: 30m、1h、1d、2w。デフォルト: &f%every%&7。)
         &e例:
-        &f  /%label% apply 10000 1000      &7→ 1000円を10回払い
-        &f  /%label% apply 5000 2500 1d   &7→ 1日以内、最大2回払い
+        &f  /%label% apply 10000 1000      &7→ 1000円を10回払い、毎%every%
+        &f  /%label% apply 5000 200 30m    &7→ 200円を25回払い、毎30分
+        &f  /%label% apply 5000 2500 1d   &7→ 2500円を2回払い、毎1日
     pay:
-      usage: "&e使用方法: &f/%label% pay <金額> &7(特定の金額を支払うか、 &fall&7 / &ftodo&7 と入力して残高全額を支払います)"
-    invalid_duration: "&c無効な期間 &f%value%&c。 &f30m&c、&f1h&c、&f1d&c、&f2w&c のいずれかを使用してください。"
+      usage: "&e使用方法: &f/%label% pay <金額> &7(特定の金額を支払うか、 &fすべて&7 / &f全額&7 / &fall&7 / &ftodo&7 / &ffull&7 と入力して残高全額を支払います)"
+    invalid_duration: "&c無効な期間: &f%value%&c。 &f30m&c、&f1h&c、&f1d&c、&f2w&c のいずれかを使用してください。"
   charge:
     success: "&c返済金が引き落とされました: &6%amount%&c。残高: &e%remaining%"
     missed: "&c返済金を引き落とせませんでした (&6%amount%&c)。未払い: &e%missed%/%max_missed%"
@@ -425,6 +427,8 @@ history:
 # ===== /vault offlinepay =====
 offlinepay:
   unavailable: "&cオフライン送金機能は利用できません。"
+  queued_to_player: "&a支払額 &6%amount% &aを &f%player% &a宛にキューに追加 (ID #%id%). 参加時に自動的に配達されます。"
+  delivered_on_join: "&a&f%count% &a件の保留されていたオフライン支払いがあなたの財布に配達されました。"
   list:
     header: "&e保留中のオフライン送金: &f%count% 件"
     line: "  #%id% &f%from_name% &7→ &f%to_name% &e%amount% &7(%time_ago% 前)"
