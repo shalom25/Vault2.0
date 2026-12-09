@@ -2,6 +2,9 @@
 /target/
 /target-java17/
 /target-java21/
+# Leftovers from unresolved ${build.dir} before the pom default was set
+/${build.dir}/
+/null/
 /.mvn/
 .dbg/
 *.class

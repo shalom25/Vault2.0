@@ -241,13 +241,18 @@ public class LoanCommand implements CommandExecutor {
     }
 
     private void sendHelp(Player p, String label) {
-        String ev = everyDefault();
-        p.sendMessage(color("&6===== &e/loan Help&6 ====="));
-        p.sendMessage(color("&f/" + label + "                  &7Abrir menú préstamos (GUI)"));
-        p.sendMessage(color("&f/" + label + " apply <total> <pago> [cada] &7Pedir préstamo (ej. 30m, 1h, 1d, 2w; defecto " + ev + ")"));
-        p.sendMessage(color("&f/" + label + " pay <monto|todo>   &7Pagar una parte (o todo/full) del préstamo"));
-        p.sendMessage(color("&f/" + label + " status            &7Estado de tu préstamo"));
-        p.sendMessage(color("&f/" + label + " cancel            &7Cancelar conversación chat activa"));
+        String help = messages.getOptional("loan.cmd.help");
+        if (help == null || help.isEmpty()) {
+            help = "&6===== &e/loan Help&6 =====\n"
+                    + "&f/%label%                  &7Open loan menu (GUI)\n"
+                    + "&f/%label% apply <total> <payment> [dur] &7Request a loan. Dur: 30m/1h/1d/2w\n"
+                    + "&f/%label% pay <amount|all>   &7Pay part (or all) of your loan\n"
+                    + "&f/%label% status            &7Your loan status\n"
+                    + "&f/%label% cancel            &7Cancel active chat conversation";
+        }
+        for (String line : help.split("\\r?\\n")) {
+            p.sendMessage(messages.prefixed(messages.colorize(line.replace("%label%", label))));
+        }
     }
 
     private String color(String s) {

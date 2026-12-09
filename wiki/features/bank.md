@@ -64,7 +64,7 @@ The `bank_balances.yml` file stores a `balances.<UUID>: value` map and optionall
 bank:
   interest:
     enabled: true
-    every_minutes: 60
+    every_minutes: 1440
     percent_per_period: 0.5
   tax:
     enabled: false
